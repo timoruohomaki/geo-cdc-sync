@@ -35,6 +35,7 @@ var DemoPlans = []Plan{
 	{PygeoapiID: "statistical_units",         MongoColl: "features",          FeatureType: "statistical_unit"},
 	{PygeoapiID: "transport_networks",        MongoColl: "features",          FeatureType: "transport_network"},
 	{PygeoapiID: "streetlights",              MongoColl: "features",          FeatureType: "streetlight"},
+	{PygeoapiID: "bins",                      MongoColl: "features",          FeatureType: "bigbelly_bin"},
 	{PygeoapiID: "service_request_locations", MongoColl: "service_requests",  FeatureType: "service_request"},
 }
 
