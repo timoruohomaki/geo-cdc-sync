@@ -79,26 +79,26 @@ func (r *Runner) runOne(ctx context.Context, p Plan) error {
 	slog.Info("syncing collection",
 		"collection", p.PygeoapiID, "since", since, "mongo", p.MongoColl)
 
+	batch := r.Store.NewBatch(p.MongoColl, 500)
 	count, err := r.Client.Stream(ctx, p.PygeoapiID, since, func(f pygeoapi.Feature) error {
+		id := fmt.Sprintf("%s:%v", p.FeatureType, f.ID)
 		doc := bson.M{
-			"_id":         fmt.Sprintf("%s:%v", p.FeatureType, f.ID),
+			"_id":         id,
 			"featureType": p.FeatureType,
 			"geometry":    f.Geometry,
 			"properties":  f.Properties,
 			"sourceId":    f.ID,
 			"syncedAt":    time.Now().UTC(),
 		}
-		// Flatten the source's updated_at into the doc root so downstream
-		// queries don't have to dig into properties.
 		if ua, ok := f.Properties["updated_at"]; ok {
 			doc["updated_at"] = ua
 		}
-		return r.Store.UpsertOne(ctx,
-			p.MongoColl,
-			doc["_id"].(string),
-			doc)
+		return batch.Add(ctx, id, doc)
 	})
 	if err != nil {
+		return err
+	}
+	if err := batch.Flush(ctx); err != nil {
 		return err
 	}
 

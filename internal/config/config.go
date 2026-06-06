@@ -4,8 +4,10 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -36,6 +38,21 @@ func Load() (*Config, error) {
 	}
 	if c.MongoURI == "" {
 		return nil, fmt.Errorf("MONGODB_URI is required")
+	}
+	// If MONGODB_PEM is set and the URI doesn't already carry a
+	// tlsCertificateKeyFile parameter, weave it in so the user can keep using
+	// the same separate-URI-and-PEM convention they have in .Renviron without
+	// hand-editing the URI.
+	if pem := os.Getenv("MONGODB_PEM"); pem != "" &&
+		!strings.Contains(c.MongoURI, "tlsCertificateKeyFile=") {
+		var sep string
+		if strings.Contains(c.MongoURI, "?") {
+			sep = "&"
+		} else {
+			sep = "?"
+		}
+		c.MongoURI = c.MongoURI + sep +
+			"tls=true&tlsCertificateKeyFile=" + url.QueryEscape(pem)
 	}
 	return c, nil
 }
