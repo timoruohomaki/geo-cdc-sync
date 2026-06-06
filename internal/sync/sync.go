@@ -35,12 +35,25 @@ type Plan struct {
 // Open311 service requests land in their own `service_requests` collection so
 // time-series queries don't trip over the much larger anchor docs.
 var DemoPlans = []Plan{
+	// Original six demonstration collections.
 	{PygeoapiID: "administrative_units",      MongoColl: "features",          FeatureType: "administrative_unit"},
 	{PygeoapiID: "statistical_units",         MongoColl: "features",          FeatureType: "statistical_unit"},
 	{PygeoapiID: "transport_networks",        MongoColl: "features",          FeatureType: "transport_network"},
 	{PygeoapiID: "streetlights",              MongoColl: "features",          FeatureType: "streetlight"},
 	{PygeoapiID: "bins",                      MongoColl: "features",          FeatureType: "bigbelly_bin"},
 	{PygeoapiID: "service_request_locations", MongoColl: "service_requests",  FeatureType: "service_request"},
+	// Boston-misc public services (Phase 4d).
+	{PygeoapiID: "public_libraries",          MongoColl: "features",          FeatureType: "public_library"},
+	{PygeoapiID: "community_centers",         MongoColl: "features",          FeatureType: "community_center"},
+	{PygeoapiID: "community_center_pools",    MongoColl: "features",          FeatureType: "community_center_pool"},
+	{PygeoapiID: "hospitals",                 MongoColl: "features",          FeatureType: "hospital"},
+	{PygeoapiID: "public_schools",            MongoColl: "features",          FeatureType: "public_school"},
+	{PygeoapiID: "park_features",             MongoColl: "features",          FeatureType: "park_feature"},
+	{PygeoapiID: "blue_bike_stations",        MongoColl: "features",          FeatureType: "bike_station"},
+	{PygeoapiID: "free_wifi_locations",       MongoColl: "features",          FeatureType: "wifi_location"},
+	// Boston-misc boundaries (Phase 4d).
+	{PygeoapiID: "landmarks_zones",           MongoColl: "features",          FeatureType: "landmark_zone"},
+	{PygeoapiID: "public_works_districts",    MongoColl: "features",          FeatureType: "public_works_district"},
 }
 
 type Runner struct {
