@@ -19,11 +19,17 @@ import (
 
 // Plan describes one pygeoapi collection's mapping into MongoDB:
 // which target collection it lands in, and (if shared) what featureType
-// discriminator distinguishes it.
+// discriminator distinguishes it. IDProperty, when set, names a property
+// (e.g. "source_id") whose value is used in the composite Mongo _id instead
+// of pygeoapi's feature id. PostGIS SERIAL ids are unstable across rebuilds,
+// so any collection externally referenced by other documents (e.g. bins are
+// referenced by observations via featureId="bigbelly_bin:<source_id>") must
+// pin its _id to a stable source identifier.
 type Plan struct {
-	PygeoapiID    string // collection id on pygeoapi
-	MongoColl     string // target Mongo collection
-	FeatureType   string // discriminator (empty if collection has only one type)
+	PygeoapiID  string // collection id on pygeoapi
+	MongoColl   string // target Mongo collection
+	FeatureType string // discriminator (empty if collection has only one type)
+	IDProperty  string // optional; when set, take id from f.Properties[IDProperty]
 }
 
 // DemoPlans is the mapping for the Boston four-domain demonstration.
@@ -35,7 +41,7 @@ var DemoPlans = []Plan{
 	{PygeoapiID: "statistical_units",         MongoColl: "features",          FeatureType: "statistical_unit"},
 	{PygeoapiID: "transport_networks",        MongoColl: "features",          FeatureType: "transport_network"},
 	{PygeoapiID: "streetlights",              MongoColl: "features",          FeatureType: "streetlight"},
-	{PygeoapiID: "bins",                      MongoColl: "features",          FeatureType: "bigbelly_bin"},
+	{PygeoapiID: "bins",                      MongoColl: "features",          FeatureType: "bigbelly_bin", IDProperty: "source_id"},
 	{PygeoapiID: "service_request_locations", MongoColl: "service_requests",  FeatureType: "service_request"},
 }
 
@@ -82,13 +88,19 @@ func (r *Runner) runOne(ctx context.Context, p Plan) error {
 
 	batch := r.Store.NewBatch(p.MongoColl, 500)
 	count, err := r.Client.Stream(ctx, p.PygeoapiID, since, func(f pygeoapi.Feature) error {
-		id := fmt.Sprintf("%s:%v", p.FeatureType, f.ID)
+		var sourceID any = f.ID
+		if p.IDProperty != "" {
+			if v, ok := f.Properties[p.IDProperty]; ok && v != nil {
+				sourceID = v
+			}
+		}
+		id := fmt.Sprintf("%s:%v", p.FeatureType, sourceID)
 		doc := bson.M{
 			"_id":         id,
 			"featureType": p.FeatureType,
 			"geometry":    f.Geometry,
 			"properties":  f.Properties,
-			"sourceId":    f.ID,
+			"sourceId":    sourceID,
 			"syncedAt":    time.Now().UTC(),
 		}
 		if ua, ok := f.Properties["updated_at"]; ok {
